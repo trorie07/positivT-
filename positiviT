@@ -1,0 +1,502 @@
+import { useState, useEffect } from "react";
+
+const GOLD = "#F59B00";
+const PLUM = "#2D1B4E";
+const CREAM = "#FDF6EC";
+const LILAC = "#7A5C8A";
+
+const messages = [
+  { id:1, text:"You are exactly where you need to be.", from:"@sunflower_k", points:120, lat:40.7128, lng:-74.006, collected:false, distance:"42m away" },
+  { id:2, text:"Someone out there is proud of you.", from:"@marcus_t", points:80, lat:40.7135, lng:-74.007, collected:true, distance:"98m away" },
+  { id:3, text:"Your smile changed someone's day today.", from:"General Public", points:200, lat:40.7120, lng:-74.005, collected:false, distance:"15m away" },
+  { id:4, text:"The world is better with you in it.", from:"@joy.writes", points:95, lat:40.7140, lng:-74.008, collected:false, distance:"210m away" },
+  { id:5, text:"Rest is productive. You're doing great.", from:"General Public", points:60, lat:40.7115, lng:-74.004, collected:true, distance:"330m away" },
+  { id:6, text:"Small steps still move you forward.", from:"@terrence_b", points:145, lat:40.7150, lng:-74.009, collected:false, distance:"87m away" },
+];
+
+const leaderboard = [
+  { rank:1, name:"@sunflower_k",  points:4820, planted:32, collected:156, avatar:"🌻" },
+  { rank:2, name:"@joy.writes",   points:3940, planted:28, collected:134, avatar:"✨" },
+  { rank:3, name:"@marcus_t",     points:3210, planted:19, collected:112, avatar:"🔥" },
+  { rank:4, name:"You",           points:2650, planted:12, collected:89,  avatar:"⭐", isMe:true },
+  { rank:5, name:"@terrence_b",   points:2100, planted:15, collected:74,  avatar:"🌱" },
+  { rank:6, name:"@calm.wave",    points:1890, planted:9,  collected:68,  avatar:"🌊" },
+];
+
+const planted = [
+  { id:1, text:"You are a walking miracle.", target:"General Public", found:34, date:"Mar 20" },
+  { id:2, text:"Hey @joy.writes — your posts got me through a rough week.", target:"@joy.writes", found:1, date:"Mar 18" },
+  { id:3, text:"Strangers are just friends you haven't met yet.", target:"General Public", found:12, date:"Mar 15" },
+];
+
+function ARScene({ onCollect }) {
+  const [collecting, setCollecting] = useState(null);
+  const [collected, setCollected] = useState([]);
+  const [burst, setBurst] = useState(null);
+
+  const visibleMsgs = messages.filter((m) => !m.collected);
+
+  const handleTap = (msg) => {
+    if (collected.includes(msg.id) || collecting === msg.id) return;
+    setCollecting(msg.id);
+    setTimeout(() => {
+      setCollected((p) => [...p, msg.id]);
+      setBurst(msg.id);
+      setCollecting(null);
+      setTimeout(() => setBurst(null), 900);
+      onCollect(msg.points);
+    }, 700);
+  };
+
+  const positions = [
+    { top:"18%", left:"8%" },
+    { top:"26%", left:"52%" },
+    { top:"44%", left:"15%" },
+    { top:"52%", left:"58%" },
+    { top:"66%", left:"6%" },
+    { top:"32%", left:"70%" },
+  ];
+
+  return (
+    <div style={{ position:"relative", width:"100%", height:"100%", overflow:"hidden" }}>
+      <style>{`
+        @keyframes float0 { 0%,100%{transform:translateY(0px)} 50%{transform:translateY(-10px)} }
+        @keyframes float1 { 0%,100%{transform:translateY(-5px)} 50%{transform:translateY(8px)} }
+        @keyframes float2 { 0%,100%{transform:translateY(3px)} 50%{transform:translateY(-12px)} }
+        @keyframes collectPulse { 0%{transform:scale(1);opacity:1} 50%{transform:scale(1.15);opacity:1} 100%{transform:scale(0);opacity:0} }
+        @keyframes burstRing { 0%{transform:translate(-50%,-50%) scale(0.8);opacity:1} 100%{transform:translate(-50%,-50%) scale(2.5);opacity:0} }
+        @keyframes scanLine { 0%{top:0%} 100%{top:100%} }
+      `}</style>
+
+      <div style={{
+        position:"absolute", inset:0,
+        background:"linear-gradient(160deg, #0a0a1a 0%, #1a1030 40%, #0d1a0d 100%)",
+      }}/>
+
+      <svg style={{ position:"absolute", inset:0, width:"100%", height:"100%", opacity:0.07, pointerEvents:"none" }}>
+        {Array.from({length:12}).map((_,i) => (
+          <line key={`h${i}`} x1="0" y1={`${i*9}%`} x2="100%" y2={`${i*9}%`} stroke="#F59B00" strokeWidth="0.5"/>
+        ))}
+        {Array.from({length:8}).map((_,i) => (
+          <line key={`v${i}`} x1={`${i*14}%`} y1="0" x2={`${i*14}%`} y2="100%" stroke="#F59B00" strokeWidth="0.5"/>
+        ))}
+      </svg>
+
+      {visibleMsgs.map((msg, i) => {
+        const isCollecting = collecting === msg.id;
+        const isCollected = collected.includes(msg.id);
+        const isBurst = burst === msg.id;
+        const pos = positions[i % positions.length];
+        const floatAnim = `float${i % 3}`;
+
+        return (
+          <div key={msg.id} style={{
+            position:"absolute",
+            top: pos.top, left: pos.left,
+            animation:`${floatAnim} ${3 + i * 0.4}s ease-in-out infinite`,
+            zIndex:10,
+          }}>
+            {isBurst && (
+              <div style={{
+                position:"absolute", top:"50%", left:"50%",
+                width:80, height:80, borderRadius:"50%",
+                border:`3px solid ${GOLD}`,
+                animation:"burstRing 0.9s ease-out forwards",
+                pointerEvents:"none",
+              }}/>
+            )}
+            <div
+              onClick={() => handleTap(msg)}
+              style={{
+                background: isCollected ? "rgba(45,27,78,0.3)" : "rgba(245,155,0,0.12)",
+                border:`1.5px solid ${isCollected ? "rgba(245,155,0,0.2)" : "rgba(245,155,0,0.7)"}`,
+                borderRadius:16,
+                padding:"10px 14px",
+                maxWidth:170,
+                backdropFilter:"blur(12px)",
+                cursor: isCollected ? "default" : "pointer",
+                animation: isCollecting ? "collectPulse 0.7s ease forwards" : "none",
+                boxShadow: isCollected ? "none" : `0 0 20px rgba(245,155,0,0.25)`,
+                opacity: isCollected ? 0.35 : 1,
+                transition:"opacity 0.3s",
+                position:"relative",
+                overflow:"hidden",
+              }}
+            >
+              {!isCollected && (
+                <div style={{
+                  position:"absolute", left:0, right:0, height:2,
+                  background:"linear-gradient(90deg, transparent, rgba(245,155,0,0.8), transparent)",
+                  animation:"scanLine 2s linear infinite",
+                }}/>
+              )}
+              <div style={{
+                fontFamily:"Georgia, serif",
+                fontSize:11,
+                color: isCollected ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.92)",
+                lineHeight:1.5,
+                marginBottom:6,
+              }}>{msg.text}</div>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+                <span style={{ fontSize:9, color:GOLD, opacity:0.8 }}>{msg.from}</span>
+                <span style={{ fontSize:10, fontWeight:700, color: isCollected ? "rgba(245,155,0,0.3)" : GOLD }}>
+                  +{msg.points}pts
+                </span>
+              </div>
+              {!isCollected && (
+                <div style={{ marginTop:6, fontSize:9, color:"rgba(245,155,0,0.6)", textAlign:"center", letterSpacing:1 }}>
+                  TAP TO COLLECT
+                </div>
+              )}
+            </div>
+            {!isCollected && (
+              <div style={{ textAlign:"center", marginTop:4, fontSize:9, color:"rgba(245,155,0,0.5)", letterSpacing:1 }}>
+                {msg.distance}
+              </div>
+            )}
+          </div>
+        );
+      })}
+
+      <div style={{
+        position:"absolute", top:"50%", left:"50%",
+        transform:"translate(-50%,-50%)",
+        width:40, height:40, pointerEvents:"none",
+      }}>
+        <div style={{ position:"absolute", top:"50%", left:0, right:0, height:1, background:"rgba(245,155,0,0.4)", transform:"translateY(-50%)" }}/>
+        <div style={{ position:"absolute", left:"50%", top:0, bottom:0, width:1, background:"rgba(245,155,0,0.4)", transform:"translateX(-50%)" }}/>
+        <div style={{ position:"absolute", top:"50%", left:"50%", transform:"translate(-50%,-50%)", width:8, height:8, borderRadius:"50%", border:"1px solid rgba(245,155,0,0.6)" }}/>
+      </div>
+
+      <div style={{ position:"absolute", top:16, left:16, right:16, display:"flex", justifyContent:"space-between" }}>
+        <div style={{ background:"rgba(0,0,0,0.5)", borderRadius:20, padding:"6px 12px", border:"1px solid rgba(245,155,0,0.2)", backdropFilter:"blur(8px)" }}>
+          <span style={{ fontSize:10, color:GOLD, letterSpacing:1 }}>AR MODE</span>
+        </div>
+        <div style={{ background:"rgba(0,0,0,0.5)", borderRadius:20, padding:"6px 12px", border:"1px solid rgba(245,155,0,0.2)", backdropFilter:"blur(8px)", fontSize:10, color:"white" }}>
+          <span style={{ color:GOLD }}>{visibleMsgs.length}</span> nearby
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MapView() {
+  const pins = [
+    { x:30, y:25, collected:false }, { x:55, y:40, collected:true },
+    { x:70, y:60, collected:false }, { x:20, y:65, collected:false },
+    { x:80, y:30, collected:true  }, { x:45, y:75, collected:false },
+  ];
+  return (
+    <div style={{ position:"relative", width:"100%", height:"100%", overflow:"hidden" }}>
+      <style>{`
+        @keyframes pinPulse { 0%,100%{transform:translate(-50%,-50%) scale(1);opacity:0.6} 50%{transform:translate(-50%,-50%) scale(1.8);opacity:0} }
+      `}</style>
+      <div style={{ position:"absolute", inset:0, background:"#1a1a2e" }}>
+        <svg style={{ position:"absolute", inset:0, width:"100%", height:"100%", opacity:0.25 }}>
+          <line x1="0" y1="35%" x2="100%" y2="38%" stroke="#F59B00" strokeWidth="2"/>
+          <line x1="0" y1="60%" x2="100%" y2="58%" stroke="#F59B00" strokeWidth="1.5"/>
+          <line x1="25%" y1="0" x2="28%" y2="100%" stroke="#F59B00" strokeWidth="1.5"/>
+          <line x1="60%" y1="0" x2="62%" y2="100%" stroke="#F59B00" strokeWidth="2"/>
+          <line x1="0" y1="80%" x2="100%" y2="82%" stroke="#F59B00" strokeWidth="1"/>
+          <line x1="45%" y1="0" x2="43%" y2="100%" stroke="#F59B00" strokeWidth="1"/>
+          <rect x="29%" y="0" width="31%" height="34%" fill="rgba(245,155,0,0.03)" stroke="rgba(245,155,0,0.08)" strokeWidth="0.5"/>
+          <rect x="63%" y="39%" width="37%" height="20%" fill="rgba(245,155,0,0.03)" stroke="rgba(245,155,0,0.08)" strokeWidth="0.5"/>
+          <rect x="0" y="39%" width="24%" height="20%" fill="rgba(245,155,0,0.03)" stroke="rgba(245,155,0,0.08)" strokeWidth="0.5"/>
+        </svg>
+      </div>
+
+      {pins.map((pin, i) => (
+        <div key={i} style={{ position:"absolute", left:`${pin.x}%`, top:`${pin.y}%`, transform:"translate(-50%,-50%)", zIndex:10 }}>
+          {!pin.collected && (
+            <div style={{
+              position:"absolute", top:"50%", left:"50%",
+              width:36, height:36, borderRadius:"50%",
+              background:"rgba(245,155,0,0.15)",
+              animation:"pinPulse 2s ease-in-out infinite",
+            }}/>
+          )}
+          <div style={{
+            width:18, height:18, borderRadius:"50%",
+            background: pin.collected ? "rgba(245,155,0,0.3)" : GOLD,
+            border:`2px solid ${pin.collected ? "rgba(245,155,0,0.4)" : GOLD}`,
+            boxShadow: pin.collected ? "none" : "0 0 12px rgba(245,155,0,0.6)",
+            display:"flex", alignItems:"center", justifyContent:"center",
+            fontSize:9, color:"white",
+          }}>
+            {pin.collected ? "✓" : ""}
+          </div>
+        </div>
+      ))}
+
+      <div style={{ position:"absolute", left:"50%", top:"50%", transform:"translate(-50%,-50%)", zIndex:20 }}>
+        <div style={{ width:16, height:16, borderRadius:"50%", background:"#4FC3F7", border:"3px solid white", boxShadow:"0 0 16px rgba(79,195,247,0.7)" }}/>
+      </div>
+
+      <div style={{ position:"absolute", bottom:16, left:16, background:"rgba(0,0,0,0.7)", borderRadius:12, padding:"10px 14px", backdropFilter:"blur(8px)", border:"1px solid rgba(245,155,0,0.15)" }}>
+        <div style={{ display:"flex", gap:12, alignItems:"center" }}>
+          <div style={{ display:"flex", alignItems:"center", gap:6 }}>
+            <div style={{ width:10, height:10, borderRadius:"50%", background:GOLD }}/>
+            <span style={{ fontSize:10, color:"rgba(255,255,255,0.7)" }}>uncollected</span>
+          </div>
+          <div style={{ display:"flex", alignItems:"center", gap:6 }}>
+            <div style={{ width:10, height:10, borderRadius:"50%", background:"rgba(245,155,0,0.3)", border:"1px solid rgba(245,155,0,0.4)" }}/>
+            <span style={{ fontSize:10, color:"rgba(255,255,255,0.7)" }}>collected</span>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ position:"absolute", top:16, right:16, background:"rgba(0,0,0,0.7)", borderRadius:20, padding:"8px 14px", backdropFilter:"blur(8px)", border:"1px solid rgba(245,155,0,0.2)", fontSize:11, color:GOLD, letterSpacing:1 }}>
+        4 NEARBY
+      </div>
+    </div>
+  );
+}
+
+function Collection() {
+  return (
+    <div style={{ padding:"16px", overflowY:"auto", height:"100%", background:"#111120" }}>
+      <div style={{ marginBottom:16 }}>
+        <div style={{ fontSize:11, color:GOLD, letterSpacing:2, marginBottom:4 }}>YOUR COLLECTION</div>
+        <div style={{ fontSize:24, fontFamily:"Georgia,serif", fontWeight:700, color:"white" }}>
+          2 <span style={{ fontSize:14, color:"rgba(255,255,255,0.4)", fontWeight:400 }}>messages found</span>
+        </div>
+      </div>
+      <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
+        {messages.map((msg) => {
+          const isFound = [2, 5].includes(msg.id);
+          return (
+            <div key={msg.id} style={{
+              background: isFound ? "rgba(245,155,0,0.08)" : "rgba(255,255,255,0.03)",
+              border:`1px solid ${isFound ? "rgba(245,155,0,0.3)" : "rgba(255,255,255,0.06)"}`,
+              borderRadius:14, padding:"14px 16px",
+              opacity: isFound ? 1 : 0.35,
+            }}>
+              {isFound ? (
+                <>
+                  <div style={{ fontSize:13, color:"rgba(255,255,255,0.9)", fontFamily:"Georgia,serif", lineHeight:1.5, marginBottom:8 }}>
+                    "{msg.text}"
+                  </div>
+                  <div style={{ display:"flex", justifyContent:"space-between" }}>
+                    <span style={{ fontSize:10, color:GOLD }}>{msg.from}</span>
+                    <span style={{ fontSize:10, color:"rgba(255,255,255,0.4)" }}>+{msg.points} pts</span>
+                  </div>
+                </>
+              ) : (
+                <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+                  <div style={{ fontSize:18 }}>🔒</div>
+                  <div>
+                    <div style={{ fontSize:11, color:"rgba(255,255,255,0.3)" }}>Not yet found</div>
+                    <div style={{ fontSize:10, color:"rgba(255,255,255,0.2)" }}>{msg.distance}</div>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function Leaderboard() {
+  return (
+    <div style={{ padding:"16px", overflowY:"auto", height:"100%", background:"#111120" }}>
+      <div style={{ marginBottom:16 }}>
+        <div style={{ fontSize:11, color:GOLD, letterSpacing:2, marginBottom:4 }}>TOP COLLECTORS</div>
+        <div style={{ fontSize:13, color:"rgba(255,255,255,0.4)" }}>this week · worldwide</div>
+      </div>
+      {leaderboard.map((user, i) => (
+        <div key={i} style={{
+          display:"flex", alignItems:"center", gap:12,
+          background: user.isMe ? "rgba(245,155,0,0.1)" : "rgba(255,255,255,0.03)",
+          border:`1px solid ${user.isMe ? "rgba(245,155,0,0.4)" : "rgba(255,255,255,0.06)"}`,
+          borderRadius:14, padding:"12px 14px", marginBottom:8,
+        }}>
+          <div style={{ fontSize:13, fontWeight:700, color: i < 3 ? GOLD : "rgba(255,255,255,0.3)", width:24, textAlign:"center" }}>
+            {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${user.rank}`}
+          </div>
+          <div style={{
+            width:36, height:36, borderRadius:"50%",
+            background: user.isMe ? "rgba(245,155,0,0.2)" : "rgba(255,255,255,0.06)",
+            border:`1.5px solid ${user.isMe ? GOLD : "rgba(255,255,255,0.1)"}`,
+            display:"flex", alignItems:"center", justifyContent:"center", fontSize:18,
+          }}>{user.avatar}</div>
+          <div style={{ flex:1 }}>
+            <div style={{ fontSize:13, color: user.isMe ? GOLD : "white", fontWeight: user.isMe ? 600 : 400 }}>
+              {user.name} {user.isMe && <span style={{ fontSize:10, color:"rgba(245,155,0,0.6)" }}>· you</span>}
+            </div>
+            <div style={{ fontSize:10, color:"rgba(255,255,255,0.35)", marginTop:2 }}>
+              {user.planted} planted · {user.collected} collected
+            </div>
+          </div>
+          <div style={{ fontSize:15, fontWeight:700, color: user.isMe ? GOLD : "rgba(255,255,255,0.7)" }}>
+            {user.points.toLocaleString()}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Planted() {
+  return (
+    <div style={{ padding:"16px", overflowY:"auto", height:"100%", background:"#111120" }}>
+      <div style={{ marginBottom:16 }}>
+        <div style={{ fontSize:11, color:GOLD, letterSpacing:2, marginBottom:4 }}>YOUR PLANTED MESSAGES</div>
+        <div style={{ fontSize:13, color:"rgba(255,255,255,0.4)" }}>
+          {planted.reduce((a, p) => a + p.found, 0)} people found your words
+        </div>
+      </div>
+      {planted.map((p) => (
+        <div key={p.id} style={{
+          background:"rgba(245,155,0,0.06)",
+          border:"1px solid rgba(245,155,0,0.2)",
+          borderRadius:16, padding:"16px", marginBottom:10,
+        }}>
+          <div style={{ fontSize:13, color:"rgba(255,255,255,0.9)", fontFamily:"Georgia,serif", lineHeight:1.5, marginBottom:10 }}>
+            "{p.text}"
+          </div>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+            <div>
+              <div style={{ fontSize:10, color:"rgba(255,255,255,0.35)", marginBottom:2 }}>planted for</div>
+              <div style={{ fontSize:11, color:GOLD }}>{p.target}</div>
+            </div>
+            <div style={{ textAlign:"right" }}>
+              <div style={{ fontSize:10, color:"rgba(255,255,255,0.35)", marginBottom:2 }}>found by</div>
+              <div style={{ fontSize:18, fontWeight:700, color:"white" }}>
+                {p.found} <span style={{ fontSize:10, color:"rgba(255,255,255,0.4)", fontWeight:400 }}>people</span>
+              </div>
+            </div>
+            <div style={{ textAlign:"right" }}>
+              <div style={{ fontSize:10, color:"rgba(255,255,255,0.35)", marginBottom:2 }}>planted</div>
+              <div style={{ fontSize:11, color:"rgba(255,255,255,0.6)" }}>{p.date}</div>
+            </div>
+          </div>
+        </div>
+      ))}
+      <div style={{
+        background:"rgba(255,255,255,0.02)", border:"1px dashed rgba(255,255,255,0.1)",
+        borderRadius:16, padding:"20px 16px", textAlign:"center",
+      }}>
+        <div style={{ fontSize:24, marginBottom:8 }}>🔒</div>
+        <div style={{ fontSize:13, color:"rgba(255,255,255,0.5)", marginBottom:4 }}>Plant your next message</div>
+        <div style={{ fontSize:11, color:"rgba(245,155,0,0.5)" }}>Earn 500 more points to unlock</div>
+        <div style={{ marginTop:12, height:4, background:"rgba(255,255,255,0.06)", borderRadius:4, overflow:"hidden" }}>
+          <div style={{ width:"73%", height:"100%", background:`linear-gradient(90deg, ${GOLD}, #F5C842)`, borderRadius:4 }}/>
+        </div>
+        <div style={{ fontSize:10, color:"rgba(255,255,255,0.3)", marginTop:4 }}>2,650 / 3,000 pts</div>
+      </div>
+    </div>
+  );
+}
+
+const tabs = [
+  { id:"ar",        label:"AR",      icon:"📡" },
+  { id:"map",       label:"Map",     icon:"🗺️" },
+  { id:"collected", label:"Found",   icon:"✨" },
+  { id:"board",     label:"Leaders", icon:"🏆" },
+  { id:"planted",   label:"Planted", icon:"🌱" },
+];
+
+export default function PositiviTApp() {
+  const [activeTab, setActiveTab] = useState("ar");
+  const [totalPoints, setTotalPoints] = useState(2650);
+  const [pointBurst, setPointBurst] = useState(null);
+
+  const handleCollect = (pts) => {
+    setTotalPoints((p) => p + pts);
+    setPointBurst(`+${pts}`);
+    setTimeout(() => setPointBurst(null), 1200);
+  };
+
+  return (
+    <div style={{
+      width:"100vw", height:"100vh",
+      display:"flex", alignItems:"center", justifyContent:"center",
+      background:"#0d0d1a",
+    }}>
+      <style>{`
+        * { box-sizing:border-box; margin:0; padding:0; }
+        body { background:#0d0d1a; }
+        ::-webkit-scrollbar { width:4px; }
+        ::-webkit-scrollbar-thumb { background:rgba(245,155,0,0.3); border-radius:2px; }
+        @keyframes pointFloat { 0%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-60px)} }
+      `}</style>
+
+      <div style={{
+        width:"min(375px, 100vw)",
+        height:"min(812px, 100vh)",
+        background:"#111120",
+        borderRadius:"min(48px, 0px)",
+        border:"2px solid rgba(245,155,0,0.2)",
+        boxShadow:"0 40px 80px rgba(0,0,0,0.8), 0 0 60px rgba(245,155,0,0.06)",
+        overflow:"hidden",
+        display:"flex", flexDirection:"column",
+        position:"relative",
+      }}>
+        {/* Status bar */}
+        <div style={{
+          height:44, display:"flex", alignItems:"center",
+          justifyContent:"space-between", padding:"0 20px",
+          background:"rgba(0,0,0,0.4)", flexShrink:0,
+          borderBottom:"1px solid rgba(245,155,0,0.08)",
+        }}>
+          <span style={{ fontSize:12, fontWeight:600, color:"white" }}>9:41</span>
+          <div style={{ fontFamily:"Georgia,serif", fontWeight:900, fontStyle:"italic", fontSize:16, color:GOLD, letterSpacing:-0.5 }}>
+            positivi<span style={{ fontSize:20 }}>T</span>
+          </div>
+          <div style={{ position:"relative" }}>
+            <div style={{
+              background:"rgba(245,155,0,0.15)", borderRadius:20,
+              padding:"2px 10px", border:"1px solid rgba(245,155,0,0.3)",
+              fontSize:11, fontWeight:600, color:GOLD,
+            }}>
+              {totalPoints.toLocaleString()} pts
+            </div>
+            {pointBurst && (
+              <div style={{
+                position:"absolute", top:-26, left:"50%", transform:"translateX(-50%)",
+                fontSize:13, fontWeight:700, color:GOLD,
+                animation:"pointFloat 1.2s ease forwards",
+                whiteSpace:"nowrap", pointerEvents:"none",
+              }}>{pointBurst}</div>
+            )}
+          </div>
+        </div>
+
+        {/* Screen */}
+        <div style={{ flex:1, overflow:"hidden", position:"relative" }}>
+          {activeTab === "ar"        && <ARScene onCollect={handleCollect} />}
+          {activeTab === "map"       && <MapView />}
+          {activeTab === "collected" && <Collection />}
+          {activeTab === "board"     && <Leaderboard />}
+          {activeTab === "planted"   && <Planted />}
+        </div>
+
+        {/* Tab bar */}
+        <div style={{
+          height:72, display:"flex", alignItems:"center",
+          background:"rgba(0,0,0,0.7)", backdropFilter:"blur(20px)",
+          borderTop:"1px solid rgba(245,155,0,0.1)", flexShrink:0,
+          padding:"0 4px",
+        }}>
+          {tabs.map((tab) => (
+            <button key={tab.id} onClick={() => setActiveTab(tab.id)} style={{
+              flex:1, display:"flex", flexDirection:"column",
+              alignItems:"center", justifyContent:"center", gap:3,
+              background:"none", border:"none", cursor:"pointer", padding:"8px 2px",
+            }}>
+              <div style={{ fontSize:19 }}>{tab.icon}</div>
+              <div style={{ fontSize:9, fontWeight:500, color: activeTab === tab.id ? GOLD : "rgba(255,255,255,0.3)", letterSpacing:0.5 }}>
+                {tab.label}
+              </div>
+              {activeTab === tab.id && (
+                <div style={{ width:4, height:4, borderRadius:"50%", background:GOLD }}/>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
